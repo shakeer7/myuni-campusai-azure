@@ -1,0 +1,117 @@
+# CampusAI Azure DevOps CI/CD Pipeline
+# 1. Runs backend pytest suite with Azure mock fallback enabled
+# 2. Builds & pushes Docker images to Azure Container Registry (ACR)
+# 3. Deploys updated revisions to Azure Container Apps (when enabled via pipeline variables)
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  pythonVersion: "3.12"
+  azureSubscriptionConnection: "campx-azure-sc"   # Create an ARM Service Connection in ADO Project Settings
+  resourceGroupName: "campusai-dev-rg"
+  acrName: ""                                     # Set in ADO pipeline variables or variable group
+  acrLoginServer: "$(acrName).azurecr.io"
+  backendAppName: "campusai-dev-backend"
+  frontendAppName: "campusai-dev-frontend"
+  mcpAppName: "campusai-dev-mcp"
+  imageTag: "$(Build.BuildId)"
+
+stages:
+  - stage: Test
+    displayName: "CI: Lint & Backend Tests"
+    jobs:
+      - job: Pytest
+        displayName: "Run FastAPI pytest suite"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "$(pythonVersion)"
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r backend/requirements.txt
+            displayName: "Install backend dependencies"
+
+          - script: |
+              cd backend
+              pytest tests -v --tb=short
+            displayName: "Execute pytest"
+            env:
+              ENVIRONMENT: "test"
+              CLOUD_PROVIDER: "azure"
+              LLM_PROVIDER: "azure_openai"
+              AZURE_MOCK_FALLBACK: "true"
+              DATABASE_URL: "sqlite:///./test_campusai.db"
+
+  - stage: BuildAndPush
+    displayName: "CD: Build & Push Images to ACR"
+    dependsOn: Test
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'), ne(variables['acrName'], ''))
+    jobs:
+      - job: DockerBuildPush
+        displayName: "Build & Push Backend, Frontend, MCP"
+        steps:
+          - task: AzureCLI@2
+            displayName: "Login to ACR, Build & Push"
+            inputs:
+              azureSubscription: "$(azureSubscriptionConnection)"
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                az acr login --name "$(acrName)"
+
+                for service in backend frontend mcp; do
+                  case "$service" in
+                    backend)  ctx="backend" ;;
+                    frontend) ctx="frontend" ;;
+                    mcp)      ctx="mcp-server" ;;
+                  esac
+                  repo="$(acrLoginServer)/campusai-${service}"
+                  echo "Building ${repo}:$(imageTag) from ${ctx}"
+                  docker build -t "${repo}:$(imageTag)" -t "${repo}:latest" "./${ctx}"
+                  docker push "${repo}:$(imageTag)"
+                  docker push "${repo}:latest"
+                done
+
+  - stage: DeployContainerApps
+    displayName: "CD: Deploy to Azure Container Apps"
+    dependsOn: BuildAndPush
+    condition: succeeded()
+    jobs:
+      - job: DeployACA
+        displayName: "Update Container Apps revisions"
+        steps:
+          - task: AzureCLI@2
+            displayName: "Update Backend, MCP & Frontend Container Apps"
+            inputs:
+              azureSubscription: "$(azureSubscriptionConnection)"
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                az containerapp update \
+                  --name "$(backendAppName)" \
+                  --resource-group "$(resourceGroupName)" \
+                  --image "$(acrLoginServer)/campusai-backend:$(imageTag)"
+
+                az containerapp update \
+                  --name "$(mcpAppName)" \
+                  --resource-group "$(resourceGroupName)" \
+                  --image "$(acrLoginServer)/campusai-mcp:$(imageTag)"
+
+                az containerapp update \
+                  --name "$(frontendAppName)" \
+                  --resource-group "$(resourceGroupName)" \
+                  --image "$(acrLoginServer)/campusai-frontend:$(imageTag)"

@@ -1,11 +1,11 @@
-# Default values for campusai chart
+# Default values for campusai chart (Azure + AKS)
 environment: prod
-cloudProvider: gcp
+cloudProvider: azure
 
 backend:
   replicaCount: 2
   image:
-    repository: us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/campusai-prod/campusai-backend
+    repository: campusaiprodacr.azurecr.io/campusai-backend
     pullPolicy: IfNotPresent
     tag: "latest"
   service:
@@ -27,7 +27,7 @@ backend:
 frontend:
   replicaCount: 2
   image:
-    repository: us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/campusai-prod/campusai-frontend
+    repository: campusaiprodacr.azurecr.io/campusai-frontend
     pullPolicy: IfNotPresent
     tag: "latest"
   service:
@@ -44,7 +44,7 @@ frontend:
 mcp:
   replicaCount: 1
   image:
-    repository: us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/campusai-prod/campusai-mcp
+    repository: campusaiprodacr.azurecr.io/campusai-mcp
     pullPolicy: IfNotPresent
     tag: "latest"
   service:
@@ -60,9 +60,9 @@ mcp:
 
 ingress:
   enabled: false
-  className: gce
+  className: nginx
   annotations:
-    kubernetes.io/ingress.class: gce
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
   hosts:
     - host: campusai.cbit.ac.in
       paths:
@@ -73,17 +73,23 @@ ingress:
           pathType: Prefix
           service: frontend
 
-llmProvider: "vertexai"
+llmProvider: "azure_openai"
 ollama:
   baseUrl: "http://localhost:11434"
   model: "llama3.2"
 
-gcp:
-  projectId: "YOUR_GCP_PROJECT_ID"
-  region: "us-central1"
-  vertexModelId: "gemini-4-hydrogen"
-  vertexEmbeddingModelId: "gemini-embedding-001"
-  gcsBucket: "campusai-academic-YOUR_GCP_PROJECT_ID-prod"
-  cloudSqlConnectionName: "YOUR_GCP_PROJECT_ID:us-central1:campusai-prod-pg"
-  serviceAccountEmail: "campusai-prod-app-sa@YOUR_GCP_PROJECT_ID.iam.gserviceaccount.com"
-  mockFallback: "false"
+azure:
+  location: "centralindia"
+  openaiEndpoint: ""
+  openaiChatDeployment: "gpt-4o"
+  openaiEmbeddingDeployment: "text-embedding-3-small"
+  storageAccountName: ""
+  storageContainer: "academic-documents"
+  keyVaultUrl: ""
+  keyVaultEnabled: "false"
+  postgresHost: ""
+  dbName: "campusai_db"
+  dbUser: "campusai_admin"
+  existingSecret: ""
+  workloadIdentityClientId: ""
+  mockFallback: "true"

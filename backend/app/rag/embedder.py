@@ -9,36 +9,35 @@ logger = logging.getLogger(__name__)
 
 def generate_embedding(text: str) -> List[float]:
     """
-    Generates 1024-dimensional embedding vectors using Google Cloud Vertex AI
-    (`gemini-embedding-001`).
+    Generates 1024-dimensional embedding vectors using Azure OpenAI
+    (`text-embedding-3-small` with `dimensions=1024`).
     Falls back to a deterministic normalized hash-based vector generator when
-    cloud credentials are absent or mock fallback is enabled.
+    Azure credentials are absent or mock fallback is enabled.
     """
     dim = 1024
     if not text.strip():
         return [0.0] * dim
 
-    # 1. Try Google Cloud Vertex AI / Gemini Embeddings
-    has_gcp_auth = bool(settings.GCP_PROJECT_ID or settings.GEMINI_API_KEY)
+    # 1. Try Azure OpenAI Embeddings
+    has_azure_auth = bool(settings.AZURE_OPENAI_ENDPOINT)
     if (
-        settings.CLOUD_PROVIDER.lower() == "gcp"
-        and has_gcp_auth
-        and not settings.GCP_MOCK_FALLBACK
+        settings.CLOUD_PROVIDER.lower() == "azure"
+        and has_azure_auth
+        and not settings.AZURE_MOCK_FALLBACK
     ):
         try:
-            from google.genai import types
-            from app.ai.vertex_client import get_vertex_client
+            from app.ai.azure_openai_client import get_azure_openai_client
 
-            client = get_vertex_client(location=settings.GCP_LOCATION)
-            response = client.models.embed_content(
-                model=settings.VERTEX_EMBEDDING_MODEL_ID,
-                contents=text,
-                config=types.EmbedContentConfig(output_dimensionality=dim),
+            client = get_azure_openai_client()
+            response = client.embeddings.create(
+                model=settings.AZURE_OPENAI_EMBEDDING_DEPLOYMENT,
+                input=text,
+                dimensions=dim,
             )
-            if response.embeddings and response.embeddings[0].values:
-                return list(response.embeddings[0].values)
+            if response.data and response.data[0].embedding:
+                return list(response.data[0].embedding)
         except Exception as e:
-            logger.warning(f"Vertex AI embedding generation failed: {e}. Falling back to deterministic embedding.")
+            logger.warning(f"Azure OpenAI embedding generation failed: {e}. Falling back to deterministic embedding.")
 
     # 2. High-fidelity deterministic pseudo-semantic embedding for local/test execution
     return _generate_deterministic_embedding(text, dim)
@@ -46,7 +45,7 @@ def generate_embedding(text: str) -> List[float]:
 
 def _generate_deterministic_embedding(text: str, dim: int = 1024) -> List[float]:
     """
-    Produces consistent, normalized 1024-dimensional embeddings based on n-gram token hashes
+    Produces consistent, normalized 1024-dimensional embeddings based on token hashes
     for offline development, CI pipelines, and unit tests.
     """
     vec = np.zeros(dim, dtype=np.float32)

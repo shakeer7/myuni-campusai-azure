@@ -20,7 +20,7 @@ def run_ai_orchestration(
     """
     Unified AI Orchestrator:
     1. Detects input language
-    2. Routes to Vertex AI (Gemini), Ollama, or deterministic local academic engine
+    2. Routes to Azure OpenAI, Ollama, or deterministic local academic engine
     3. Executes requested tools securely
     4. Returns final synthesized response with tool metadata and citations
     """
@@ -28,10 +28,10 @@ def run_ai_orchestration(
     active_lang = preferred_language if preferred_language else detected_code
 
     provider = settings.LLM_PROVIDER.lower()
-    if provider in ("vertexai", "gemini"):
-        from app.ai.vertex_client import run_vertex_orchestration
+    if provider in ("azure_openai", "azure", "openai"):
+        from app.ai.azure_openai_client import run_azure_openai_orchestration
 
-        return run_vertex_orchestration(
+        return run_azure_openai_orchestration(
             user_message=user_message,
             conversation_history=conversation_history,
             current_user=current_user,

@@ -1,0 +1,53 @@
+# CampusAI Azure DevOps AKS + Helm Deployment Pipeline
+# Builds images in ACR and upgrades the Helm release on Azure Kubernetes Service (AKS)
+
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  azureSubscriptionConnection: "campx-azure-sc"
+  resourceGroupName: "campusai-dev-rg"
+  aksClusterName: "campusai-dev-aks"
+  acrName: ""                                     # Set in ADO pipeline variables
+  acrLoginServer: "$(acrName).azurecr.io"
+  helmNamespace: "campusai"
+  helmReleaseName: "campusai"
+  imageTag: "$(Build.BuildId)"
+
+stages:
+  - stage: BuildAndDeployAKS
+    displayName: "Build in ACR & Deploy Helm Chart to AKS"
+    jobs:
+      - job: AKSDeploy
+        displayName: "ACR Build & Helm Upgrade"
+        steps:
+          - task: AzureCLI@2
+            displayName: "Build Images & Upgrade AKS Release"
+            inputs:
+              azureSubscription: "$(azureSubscriptionConnection)"
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                az acr build --registry "$(acrName)" --image "campusai-backend:$(imageTag)" --image "campusai-backend:latest" ./backend
+                az acr build --registry "$(acrName)" --image "campusai-frontend:$(imageTag)" --image "campusai-frontend:latest" ./frontend
+                az acr build --registry "$(acrName)" --image "campusai-mcp:$(imageTag)" --image "campusai-mcp:latest" ./mcp-server
+
+                az aks get-credentials \
+                  --resource-group "$(resourceGroupName)" \
+                  --name "$(aksClusterName)" \
+                  --overwrite-existing
+
+                helm upgrade --install "$(helmReleaseName)" ./helm/campusai \
+                  --namespace "$(helmNamespace)" \
+                  --create-namespace \
+                  -f ./helm/campusai/values-azure.yaml \
+                  --set backend.image.repository="$(acrLoginServer)/campusai-backend" \
+                  --set backend.image.tag="$(imageTag)" \
+                  --set frontend.image.repository="$(acrLoginServer)/campusai-frontend" \
+                  --set frontend.image.tag="$(imageTag)" \
+                  --set mcp.image.repository="$(acrLoginServer)/campusai-mcp" \
+                  --set mcp.image.tag="$(imageTag)" \
+                  --wait --timeout 5m

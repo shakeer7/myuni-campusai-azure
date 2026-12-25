@@ -6,7 +6,7 @@ metadata:
 spec:
   description: CampusAI Production Academic Assistant GitOps Project
   sourceRepos:
-    - https://github.com/cbit-org/campusai.git
+    - https://dev.azure.com/shakeer0848/campx/_git/campx
   destinations:
     - namespace: campusai
       server: https://kubernetes.default.svc

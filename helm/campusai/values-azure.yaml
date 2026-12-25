@@ -1,0 +1,91 @@
+# Azure AKS + ACR + Azure OpenAI + Azure Database for PostgreSQL Flexible Server overrides
+environment: dev
+cloudProvider: azure
+llmProvider: azure_openai
+
+backend:
+  replicaCount: 1
+  image:
+    repository: YOUR_ACR_NAME.azurecr.io/campusai-backend
+    pullPolicy: Always
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1024Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 75
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: YOUR_ACR_NAME.azurecr.io/campusai-frontend
+    pullPolicy: Always
+    tag: "latest"
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+mcp:
+  replicaCount: 1
+  image:
+    repository: YOUR_ACR_NAME.azurecr.io/campusai-mcp
+    pullPolicy: Always
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 8001
+  resources:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  hosts:
+    - host: campusai.cbit.ac.in
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+        - path: /
+          pathType: Prefix
+          service: frontend
+
+azure:
+  location: "centralindia"
+  openaiEndpoint: ""
+  openaiChatDeployment: "gpt-4o"
+  openaiEmbeddingDeployment: "text-embedding-3-small"
+  storageAccountName: "YOUR_STORAGE_ACCOUNT"
+  storageContainer: "academic-documents"
+  keyVaultUrl: "https://YOUR_KEY_VAULT.vault.azure.net/"
+  keyVaultEnabled: "true"
+  postgresHost: "YOUR_POSTGRES_SERVER.postgres.database.azure.com"
+  dbName: "campusai_db"
+  dbUser: "campusai_admin"
+  existingSecret: "campusai-azure-secrets"
+  workloadIdentityClientId: "YOUR_USER_ASSIGNED_IDENTITY_CLIENT_ID"
+  mockFallback: "true"

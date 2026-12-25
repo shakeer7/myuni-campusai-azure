@@ -1,0 +1,19 @@
+subscription_id = "66226bce-f2ad-4896-b2d9-6c0d4249c4c0"
+project_prefix  = "campusai"
+environment     = "dev"
+location        = "centralindia"
+
+db_sku_name       = "B_Standard_B1ms"
+db_storage_mb     = 32768
+db_name           = "campusai_db"
+db_admin_username = "campusai_admin"
+
+# Enable after Azure OpenAI / AI Services quota is active in your subscription
+enable_azure_openai  = false
+azure_openai_location = "eastus"
+enable_ai_services   = false
+
+# Phase 1: false (provision base infra + ACR). Build/push images via ADO, then set true.
+enable_container_apps = false
+enable_aks            = false
+azure_mock_fallback   = "true"

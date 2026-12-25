@@ -32,7 +32,7 @@ def get_system_stats(
 
     total_audits = db.query(AuditLog).count()
 
-    is_gcp = settings.CLOUD_PROVIDER.lower() == "gcp"
+    is_azure = settings.CLOUD_PROVIDER.lower() == "azure"
     return {
         "total_students": total_students,
         "total_faculty": total_faculty,
@@ -42,8 +42,12 @@ def get_system_stats(
         "system_status": "Healthy",
         "cloud_provider": settings.CLOUD_PROVIDER.upper(),
         "llm_provider": settings.LLM_PROVIDER,
-        "vertex_ai_connectivity": "Configured" if (settings.GCP_PROJECT_ID or settings.GEMINI_API_KEY) else "Local Fallback",
-        "database_storage": "Cloud SQL PostgreSQL with pgvector" if is_gcp else "PostgreSQL with pgvector"
+        "azure_openai_connectivity": "Configured" if settings.AZURE_OPENAI_ENDPOINT else "Local Fallback",
+        "database_storage": (
+            "Azure Database for PostgreSQL Flexible Server (pgvector)"
+            if is_azure
+            else "PostgreSQL with pgvector"
+        ),
     }
 
 

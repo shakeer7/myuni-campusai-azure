@@ -1,10 +1,11 @@
 import logging
 from typing import Tuple
+import httpx
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# ISO 639-1 language code mapping for Google Cloud Translation
+# ISO 639-1 language code mapping for Azure AI Translator
 TRANSLATE_CODE_MAP = {
     "en": "en",
     "hi": "hi",
@@ -40,51 +41,58 @@ DEVANAGARI_TO_HINGLISH_RULES = [
 ]
 
 
-def translate_with_gcp(
+def translate_with_azure(
     text: str,
     target_lang: str,
     source_lang: str = "auto",
 ) -> Tuple[str, str]:
     """
-    Translates text using Google Cloud Translation v3 API.
-    Falls back gracefully to local deterministic rules if GCP credentials are unavailable.
+    Translates text using Azure AI Translator REST API v3.0.
+    Falls back gracefully to local deterministic rules if Azure credentials are unavailable.
     Returns: (translated_text, target_language_code)
     """
     if not text or not text.strip():
         return text, target_lang
 
-    gcp_target = TRANSLATE_CODE_MAP.get(target_lang, target_lang)
-    gcp_source = TRANSLATE_CODE_MAP.get(source_lang, source_lang) if source_lang != "auto" else ""
+    azure_target = TRANSLATE_CODE_MAP.get(target_lang, target_lang)
+    azure_source = TRANSLATE_CODE_MAP.get(source_lang, source_lang) if source_lang != "auto" else ""
 
-    if gcp_source and gcp_source == gcp_target:
+    if azure_source and azure_source == azure_target:
         return text, target_lang
 
-    can_call_gcp = bool(settings.GCP_PROJECT_ID) and settings.GCP_TRANSLATE_ENABLED and not settings.GCP_MOCK_FALLBACK
+    can_call_azure = (
+        bool(settings.AZURE_TRANSLATOR_KEY)
+        and settings.AZURE_TRANSLATOR_ENABLED
+        and not settings.AZURE_MOCK_FALLBACK
+    )
 
-    if can_call_gcp:
+    if can_call_azure:
         try:
-            from google.cloud import translate_v3 as translate
+            endpoint = settings.AZURE_TRANSLATOR_ENDPOINT.rstrip("/")
+            url = f"{endpoint}/translate"
+            params = {"api-version": "3.0", "to": azure_target}
+            if azure_source:
+                params["from"] = azure_source
 
-            client = translate.TranslationServiceClient()
-            parent = f"projects/{settings.GCP_PROJECT_ID}/locations/global"
-            req = {
-                "parent": parent,
-                "contents": [text],
-                "mime_type": "text/plain",
-                "target_language_code": gcp_target,
+            headers = {
+                "Ocp-Apim-Subscription-Key": settings.AZURE_TRANSLATOR_KEY,
+                "Ocp-Apim-Subscription-Region": settings.AZURE_TRANSLATOR_REGION,
+                "Content-type": "application/json",
             }
-            if gcp_source:
-                req["source_language_code"] = gcp_source
-
-            logger.info(f"Calling Google Cloud Translation: '{gcp_source or 'auto'}' -> '{gcp_target}' (chars={len(text)})")
-            response = client.translate_text(request=req)
-            if response.translations:
-                result_text = response.translations[0].translated_text
-                if target_lang == "hi-Latn":
-                    result_text = convert_hindi_to_hinglish(result_text)
-                return result_text, target_lang
+            logger.info(
+                f"Calling Azure AI Translator: '{azure_source or 'auto'}' -> '{azure_target}' (chars={len(text)})"
+            )
+            with httpx.Client(timeout=15.0) as client:
+                response = client.post(url, params=params, headers=headers, json=[{"text": text}])
+                response.raise_for_status()
+                data = response.json()
+                if data and data[0].get("translations"):
+                    result_text = data[0]["translations"][0]["text"]
+                    if target_lang == "hi-Latn":
+                        result_text = convert_hindi_to_hinglish(result_text)
+                    return result_text, target_lang
         except Exception as e:
-            logger.warning(f"Google Cloud Translation call failed: {e}. Falling back to internal translation.")
+            logger.warning(f"Azure AI Translator call failed: {e}. Falling back to internal translation.")
 
     fallback_text = _fallback_translate(text, target_lang)
     return fallback_text, target_lang
@@ -96,11 +104,11 @@ def translate_text(
     source_lang: str = "auto",
 ) -> Tuple[str, str, str]:
     """
-    Translates text using Google Cloud Translation (with deterministic local fallback).
+    Translates text using Azure AI Translator (with deterministic local fallback).
     Returns: (translated_text, target_language_code, service_name)
     """
-    translated, lang = translate_with_gcp(text, target_lang, source_lang)
-    return translated, lang, "Google Cloud Translation"
+    translated, lang = translate_with_azure(text, target_lang, source_lang)
+    return translated, lang, "Azure AI Translator"
 
 
 def convert_hindi_to_hinglish(devanagari_text: str) -> str:

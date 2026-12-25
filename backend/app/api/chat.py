@@ -24,11 +24,11 @@ class TranslateResponse(BaseModel):
     translated_text: str
     target_language: str
     source_language: str
-    service: str = "Google Cloud Translation"
+    service: str = "Azure AI Translator"
 
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/chat", tags=["AI Chat & Vertex AI"])
+router = APIRouter(prefix="/chat", tags=["AI Chat & Azure OpenAI"])
 
 
 @router.post("", response_model=ChatResponse)
@@ -111,7 +111,7 @@ def translate_message_endpoint(
     req: TranslateRequest,
     current_user: User = Depends(get_current_user)
 ):
-    """Neural translation endpoint powered by Google Cloud Translation."""
+    """Neural translation endpoint powered by Azure AI Translator."""
     try:
         translated_text, target_lang, service_name = translate_text(
             text=req.text,

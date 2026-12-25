@@ -1,6 +1,6 @@
 # CampusAI: Architecture & System Design Specification
 
-CampusAI is a high-availability, agentic college management assistant built for Chaitanya Bharathi Institute of Technology (CBIT). It provides real-time academic record lookups, 75% attendance calculations, syllabus RAG grounding, LangGraph stateful approval workflows, and multilingual speech interaction.
+CampusAI is a high-availability, agentic college management assistant built for Chaitanya Bharathi Institute of Technology (CBIT) and deployed on **Microsoft Azure** with **Azure DevOps (ADO)**.
 
 ---
 
@@ -10,28 +10,29 @@ CampusAI is a high-availability, agentic college management assistant built for 
 graph TB
     subgraph Client ["Client Presentation Tier (Next.js 14)"]
         UI["Tailwind CSS + Lucide Interface"]
-        VoiceSTT["Speech-to-Text Input (Web Speech API)"]
-        VoiceTTS["Text-to-Speech Playback (Cloud TTS / Web Speech)"]
+        VoiceSTT["Speech-to-Text Input (Azure AI Speech / Web Speech)"]
+        VoiceTTS["Text-to-Speech Playback (Azure AI Speech / Web Speech)"]
         ChatDrawer["Streaming Chat Drawer"]
     end
 
-    subgraph Backend ["Application Tier (FastAPI & Python 3.12)"]
+    subgraph Backend ["Application Tier (FastAPI & Python 3.12 on Container Apps / AKS)"]
         Auth["JWT Auth & RBAC Middleware"]
         Router["API Gateway (/students, /faculty, /admin, /chat, /rag)"]
         LangGraph["LangGraph Workflow Engine (Correction Lifecycle)"]
-        Tools["Academic Tool Registry (Function Declarations)"]
+        Tools["Academic Tool Registry (Function Calling)"]
     end
 
-    subgraph AI ["AI & Knowledge Tier"]
-        VertexAI["Google Vertex AI (Gemini)"]
-        VertexEmbed["Vertex AI Embeddings (gemini-embedding-001, 1024-dim)"]
-        Multilingual["Multilingual Engine (EN, TE, HI, Tenglish)"]
+    subgraph AI ["AI & Knowledge Tier (Azure AI)"]
+        AzureOpenAI["Azure OpenAI (gpt-4o / gpt-4o-mini failover)"]
+        AzureEmbed["Azure OpenAI Embeddings (text-embedding-3-small, 1024-dim)"]
+        Multilingual["Multilingual Engine (EN, TE, HI, Tenglish + Azure AI Translator)"]
         Guardrails["Prompt Injection Neutralization"]
     end
 
-    subgraph Data ["Persistence Tier"]
-        CloudSQL["Cloud SQL PostgreSQL 16 + pgvector (18 Normalized Tables)"]
-        GCS["Google Cloud Storage Academic PDF Bucket"]
+    subgraph Data ["Persistence & Security Tier"]
+        AzurePG["Azure Database for PostgreSQL Flexible Server + pgvector"]
+        Blob["Azure Blob Storage (Academic PDFs)"]
+        KeyVault["Azure Key Vault (Managed Identity)"]
         MCP["Model Context Protocol (MCP) FastMCP Server"]
     end
 
@@ -42,11 +43,13 @@ graph TB
     Router --> Auth
     Auth --> LangGraph
     Auth --> Tools
-    Tools --> CloudSQL
-    LangGraph --> VertexAI
+    Tools --> AzurePG
+    LangGraph --> AzureOpenAI
     LangGraph --> MCP
-    Router --> VertexEmbed
-    VertexEmbed --> CloudSQL
+    Router --> AzureEmbed
+    AzureEmbed --> AzurePG
+    Router --> Blob
+    Backend --> KeyVault
 ```
 
 ---
@@ -54,42 +57,19 @@ graph TB
 ## 2. Key Architecture Pillars
 
 ### A. Academic Identity & Zero-Trust Session Resolution
-Never trust a student ID or roll number passed as a prompt parameter by an LLM. All tool handlers resolve the target student or faculty profile directly from the validated JWT token session (`current_user.id`).
+All tool handlers resolve the target student or faculty profile directly from the validated JWT token session (`current_user.id`).
 - Student A cannot view Student B's grades, fee accounts, or timetable.
-- Students cannot invoke faculty approval or rejection tools (enforced with HTTP 403 Forbidden).
+- Students cannot invoke faculty approval or rejection tools (HTTP 403 Forbidden).
+- Cloud service access uses **User-Assigned Managed Identity** / **AKS Workload Identity** (`DefaultAzureCredential`).
 
 ### B. 75% Attendance Mathematical Logic
-The college enforces a strict 75% minimum attendance rule for semester-end examination eligibility:
 $$\text{Current Attended } A, \quad \text{Current Total } T, \quad \text{Target } P = 75\%$$
 
-1. **When $A/T < P/100$ (Shortage):**
-   Number of upcoming consecutive classes $x$ needed without absence:
-   $$x = \left\lceil \frac{P \cdot T - 100 \cdot A}{100 - P} \right\rceil$$
-
-2. **When $A/T \ge P/100$ (Compliant):**
-   Number of classes $y$ the student can safely miss:
-   $$y = \left\lfloor \frac{100 \cdot A - P \cdot T}{P} \right\rfloor$$
+1. **Shortage ($A/T < P/100$):** $x = \left\lceil \frac{P \cdot T - 100 \cdot A}{100 - P} \right\rceil$
+2. **Compliant ($A/T \ge P/100$):** $y = \left\lfloor \frac{100 \cdot A - P \cdot T}{P} \right\rfloor$
 
 ### C. LangGraph Attendance Correction Workflow
-State machine with 12 distinct steps and **Human-in-the-Loop** confirmation:
-1. Student triggers intent: *"I was absent yesterday in Data Structures; please fix it."*
-2. System extracts subject, date, and period.
-3. System verifies against existing attendance log in database.
-4. System identifies the assigned faculty member from the timetable.
-5. System drafts ticket preview with student details.
-6. **Interrupt**: System halts and prompts student for explicit confirmation.
-7. Upon confirmation, ticket is lodged in `correction_requests` table with status `pending_faculty_approval`.
-8. System sends notification to the assigned faculty member.
-9. Faculty logs into portal, reviews the student's justification, and enters review remarks.
-10. If approved: system updates the official `attendance_records` status to `PRESENT`.
-11. If rejected: absence is preserved with faculty notes.
-12. Immutable audit entry recorded in `audit_logs`.
+12-step stateful approval flow with human-in-the-loop confirmation, faculty review, official attendance record update, and immutable audit trail in PostgreSQL.
 
 ### D. Multilingual Detection & Prompt Routing
-Input messages are analyzed via regex and Unicode inspection:
-- `\u0C00-\u0C7F`: Native Telugu script
-- `\u0900-\u097F`: Native Devanagari Hindi script
-- Vernacular markers (`naku`, `undha`, `cheppandi`, `enti`, `classlu`): Romanized Telugu (Tenglish)
-- Default: English
-
-Responses are generated in the matched tongue while retaining standardized university terminology.
+Supports English, Telugu (`\u0C00-\u0C7F`), Hindi (`\u0900-\u097F`), Romanized Telugu (Tenglish), and Hinglish via Azure OpenAI, Azure AI Translator, and Azure AI Speech with deterministic local fallbacks.

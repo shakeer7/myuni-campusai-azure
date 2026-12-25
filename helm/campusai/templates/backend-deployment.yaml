@@ -13,6 +13,9 @@ spec:
     metadata:
       labels:
         app: campusai-backend
+        {{- if and .Values.azure .Values.azure.workloadIdentityClientId }}
+        azure.workload.identity/use: "true"
+        {{- end }}
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
@@ -32,42 +35,54 @@ spec:
             - name: ENVIRONMENT
               value: {{ .Values.environment | quote }}
             - name: CLOUD_PROVIDER
-              value: {{ .Values.cloudProvider | default "gcp" | quote }}
+              value: {{ .Values.cloudProvider | default "azure" | quote }}
             - name: LLM_PROVIDER
-              value: {{ .Values.llmProvider | default "vertexai" | quote }}
-            {{- if .Values.gcp }}
-            - name: GCP_PROJECT_ID
-              value: {{ .Values.gcp.projectId | default "" | quote }}
-            - name: GCP_LOCATION
-              value: {{ .Values.gcp.region | default "us-central1" | quote }}
-            - name: VERTEX_LOCATION
-              value: {{ .Values.gcp.vertexLocation | default "global" | quote }}
-            - name: VERTEX_MODEL_ID
-              value: {{ .Values.gcp.vertexModelId | default "gemini-4-hydrogen" | quote }}
-            - name: VERTEX_EMBEDDING_MODEL_ID
-              value: {{ .Values.gcp.vertexEmbeddingModelId | default "gemini-embedding-001" | quote }}
-            - name: GCS_BUCKET_DOCUMENTS
-              value: {{ .Values.gcp.gcsBucket | default "campusai-academic-documents" | quote }}
-            - name: GCP_MOCK_FALLBACK
-              value: {{ .Values.gcp.mockFallback | default "false" | quote }}
-            {{- if .Values.gcp.existingSecret }}
+              value: {{ .Values.llmProvider | default "azure_openai" | quote }}
+            {{- if .Values.azure }}
+            - name: AZURE_LOCATION
+              value: {{ .Values.azure.location | default "centralindia" | quote }}
+            - name: AZURE_OPENAI_ENDPOINT
+              value: {{ .Values.azure.openaiEndpoint | default "" | quote }}
+            - name: AZURE_OPENAI_CHAT_DEPLOYMENT
+              value: {{ .Values.azure.openaiChatDeployment | default "gpt-4o" | quote }}
+            - name: AZURE_OPENAI_EMBEDDING_DEPLOYMENT
+              value: {{ .Values.azure.openaiEmbeddingDeployment | default "text-embedding-3-small" | quote }}
+            - name: AZURE_STORAGE_ACCOUNT_NAME
+              value: {{ .Values.azure.storageAccountName | default "" | quote }}
+            - name: AZURE_STORAGE_CONTAINER_DOCUMENTS
+              value: {{ .Values.azure.storageContainer | default "academic-documents" | quote }}
+            - name: AZURE_KEY_VAULT_ENABLED
+              value: {{ .Values.azure.keyVaultEnabled | default "false" | quote }}
+            - name: AZURE_KEY_VAULT_URL
+              value: {{ .Values.azure.keyVaultUrl | default "" | quote }}
+            - name: AZURE_MOCK_FALLBACK
+              value: {{ .Values.azure.mockFallback | default "true" | quote }}
+            - name: AZURE_TRANSLATOR_ENABLED
+              value: "true"
+            {{- if .Values.azure.existingSecret }}
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.gcp.existingSecret }}
+                  name: {{ .Values.azure.existingSecret }}
                   key: db-password
             - name: JWT_SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.gcp.existingSecret }}
+                  name: {{ .Values.azure.existingSecret }}
                   key: jwt-secret
             - name: MCP_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.gcp.existingSecret }}
+                  name: {{ .Values.azure.existingSecret }}
                   key: mcp-api-key
-            - name: DATABASE_URL
-              value: "postgresql+psycopg://{{ .Values.gcp.dbUser | default "campusai_admin" }}:$(POSTGRES_PASSWORD)@127.0.0.1:5432/{{ .Values.gcp.dbName | default "campusai_db" }}"
+            - name: AZURE_POSTGRES_HOST
+              value: {{ .Values.azure.postgresHost | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.azure.dbUser | default "campusai_admin" | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.azure.dbName | default "campusai_db" | quote }}
+            - name: POSTGRES_SSLMODE
+              value: "require"
             {{- else }}
             - name: DATABASE_URL
               value: {{ .Values.databaseUrl | default "sqlite:////tmp/campusai.db" | quote }}
@@ -76,24 +91,10 @@ spec:
             - name: DATABASE_URL
               value: {{ .Values.databaseUrl | default "sqlite:////tmp/campusai.db" | quote }}
             {{- end }}
-            {{- if .Values.aws }}
-            - name: AWS_REGION
-              value: {{ .Values.aws.region | quote }}
-            - name: BEDROCK_MODEL_ID
-              value: {{ .Values.aws.bedrockModelId | quote }}
-            - name: BEDROCK_EMBEDDING_MODEL_ID
-              value: {{ .Values.aws.bedrockEmbeddingModelId | quote }}
-            - name: AWS_S3_BUCKET_DOCUMENTS
-              value: {{ .Values.aws.s3Bucket | quote }}
-            {{- end }}
-            - name: AWS_BEDROCK_MOCK_FALLBACK
-              value: "true"
             - name: OLLAMA_BASE_URL
               value: {{ .Values.ollama.baseUrl | default "http://localhost:11434" | quote }}
             - name: OLLAMA_MODEL
               value: {{ .Values.ollama.model | default "llama3.2" | quote }}
-            - name: GCP_TRANSLATE_ENABLED
-              value: "true"
           livenessProbe:
             httpGet:
               path: /health
@@ -108,24 +109,6 @@ spec:
             periodSeconds: 10
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
-        {{- if and .Values.gcp .Values.gcp.cloudSqlConnectionName }}
-        - name: cloud-sql-proxy
-          image: {{ .Values.gcp.cloudSqlProxyImage | default "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3" | quote }}
-          args:
-            - "--structured-logs"
-            - "--port=5432"
-            - {{ .Values.gcp.cloudSqlConnectionName | quote }}
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 65532
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 250m
-              memory: 256Mi
-        {{- end }}
 ---
 apiVersion: v1
 kind: Service

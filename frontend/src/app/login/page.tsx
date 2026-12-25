@@ -183,7 +183,7 @@ export default function LoginPage() {
       </div>
 
       <div className="text-center text-xs text-slate-400">
-        © 2026 Chaitanya Bharathi Institute of Technology. CampusAI is secured by Google Vertex AI & Cloud SQL pgvector.
+        © 2026 Chaitanya Bharathi Institute of Technology. CampusAI is secured by Azure OpenAI & Azure Database for PostgreSQL (pgvector).
       </div>
     </div>
   );

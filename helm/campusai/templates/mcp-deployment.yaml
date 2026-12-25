@@ -13,6 +13,9 @@ spec:
     metadata:
       labels:
         app: campusai-mcp
+        {{- if and .Values.azure .Values.azure.workloadIdentityClientId }}
+        azure.workload.identity/use: "true"
+        {{- end }}
     spec:
       serviceAccountName: campusai-backend-sa
       securityContext:
@@ -24,41 +27,23 @@ spec:
           imagePullPolicy: {{ .Values.mcp.image.pullPolicy }}
           ports:
             - containerPort: 8001
-          {{- if and .Values.gcp .Values.gcp.existingSecret }}
+          {{- if and .Values.azure .Values.azure.existingSecret }}
           env:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.gcp.existingSecret }}
+                  name: {{ .Values.azure.existingSecret }}
                   key: db-password
             - name: MCP_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.gcp.existingSecret }}
+                  name: {{ .Values.azure.existingSecret }}
                   key: mcp-api-key
             - name: DATABASE_URL
-              value: "postgresql+psycopg://{{ .Values.gcp.dbUser | default "campusai_admin" }}:$(POSTGRES_PASSWORD)@127.0.0.1:5432/{{ .Values.gcp.dbName | default "campusai_db" }}"
+              value: "postgresql+psycopg://{{ .Values.azure.dbUser | default "campusai_admin" }}:$(POSTGRES_PASSWORD)@{{ .Values.azure.postgresHost }}:5432/{{ .Values.azure.dbName | default "campusai_db" }}?sslmode=require"
           {{- end }}
           resources:
             {{- toYaml .Values.mcp.resources | nindent 12 }}
-        {{- if and .Values.gcp .Values.gcp.cloudSqlConnectionName }}
-        - name: cloud-sql-proxy
-          image: {{ .Values.gcp.cloudSqlProxyImage | default "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3" | quote }}
-          args:
-            - "--structured-logs"
-            - "--port=5432"
-            - {{ .Values.gcp.cloudSqlConnectionName | quote }}
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 65532
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 250m
-              memory: 256Mi
-        {{- end }}
 ---
 apiVersion: v1
 kind: Service

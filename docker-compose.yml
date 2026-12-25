@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # PostgreSQL 16 with pgvector extension enabled
+  # PostgreSQL 17 with pgvector extension enabled (mirrors Azure Database for PostgreSQL Flexible Server)
   postgres:
     image: pgvector/pgvector:pg17
     container_name: campusai-postgres
@@ -35,16 +35,22 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-campusai_user}:${POSTGRES_PASSWORD:-campusai_secure_pass}@postgres:5432/${POSTGRES_DB:-campusai_db}
       ENVIRONMENT: development
-      CLOUD_PROVIDER: ${CLOUD_PROVIDER:-gcp}
-      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
-      GCP_LOCATION: ${GCP_LOCATION:-us-central1}
-      VERTEX_MODEL_ID: ${VERTEX_MODEL_ID:-gemini-4-hydrogen}
-      VERTEX_EMBEDDING_MODEL_ID: ${VERTEX_EMBEDDING_MODEL_ID:-gemini-embedding-001}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GCP_MOCK_FALLBACK: ${GCP_MOCK_FALLBACK:-true}
-      GCS_BUCKET_DOCUMENTS: ${GCS_BUCKET_DOCUMENTS:-campusai-academic-documents}
-      GCP_TRANSLATE_ENABLED: "true"
-      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      CLOUD_PROVIDER: ${CLOUD_PROVIDER:-azure}
+      AZURE_LOCATION: ${AZURE_LOCATION:-centralindia}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
+      AZURE_OPENAI_CHAT_DEPLOYMENT: ${AZURE_OPENAI_CHAT_DEPLOYMENT:-gpt-4o}
+      AZURE_OPENAI_EMBEDDING_DEPLOYMENT: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:-text-embedding-3-small}
+      AZURE_MOCK_FALLBACK: ${AZURE_MOCK_FALLBACK:-true}
+      AZURE_STORAGE_ACCOUNT_NAME: ${AZURE_STORAGE_ACCOUNT_NAME:-}
+      AZURE_STORAGE_CONTAINER_DOCUMENTS: ${AZURE_STORAGE_CONTAINER_DOCUMENTS:-academic-documents}
+      AZURE_TRANSLATOR_ENABLED: "true"
+      AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
+      AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-centralindia}
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-centralindia}
+      LLM_PROVIDER: ${LLM_PROVIDER:-azure_openai}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-campusai_super_secret_jwt_key_minimum_32_characters_for_security_2026}

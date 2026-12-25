@@ -13,7 +13,7 @@ from app.rag.parser import extract_text_by_pages
 from app.rag.chunker import split_text_into_chunks
 from app.rag.embedder import generate_embedding
 from app.rag.retriever import search_documents
-from app.services.storage_service import upload_document_to_gcs
+from app.services.storage_service import upload_document_to_blob
 
 router = APIRouter(prefix="/rag", tags=["Academic RAG"])
 
@@ -44,10 +44,10 @@ async def upload_academic_document(
 
     chunks = split_text_into_chunks(pages_data, chunk_size=500, chunk_overlap=50)
 
-    # Persist original PDF to Google Cloud Storage when configured
+    # Persist original PDF to Azure Blob Storage when configured
     safe_filename = os.path.basename(file.filename or "document.pdf")
-    object_name = f"documents/{doc_type.value}/{uuid.uuid4().hex}_{safe_filename}"
-    gcs_uri = upload_document_to_gcs(content=content, object_name=object_name)
+    blob_name = f"documents/{doc_type.value}/{uuid.uuid4().hex}_{safe_filename}"
+    blob_uri = upload_document_to_blob(content=content, blob_name=blob_name)
 
     # Save Document record
     doc = Document(
@@ -55,7 +55,7 @@ async def upload_academic_document(
         doc_type=doc_type,
         department_id=department_id,
         semester=semester,
-        gcs_uri=gcs_uri,
+        blob_uri=blob_uri,
         file_size_bytes=len(content),
         mime_type="application/pdf",
         uploaded_by=current_user.id

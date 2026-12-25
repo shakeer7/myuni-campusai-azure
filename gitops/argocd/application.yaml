@@ -8,12 +8,12 @@ metadata:
 spec:
   project: campusai
   source:
-    repoURL: https://github.com/cbit-org/campusai.git
+    repoURL: https://dev.azure.com/shakeer0848/campx/_git/campx
     targetRevision: main
-    path: campusai/helm/campusai
+    path: helm/campusai
     helm:
       valueFiles:
-        - values.yaml
+        - values-azure.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: campusai

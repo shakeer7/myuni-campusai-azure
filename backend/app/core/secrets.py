@@ -6,25 +6,29 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-def get_secret(secret_id: str, default: Optional[str] = None, version_id: str = "latest") -> Optional[str]:
+def get_secret(secret_name: str, default: Optional[str] = None) -> Optional[str]:
     """
-    Retrieves a secret from Google Cloud Secret Manager when enabled and configured,
+    Retrieves a secret from Azure Key Vault when enabled and configured
+    (via DefaultAzureCredential / Managed Identity / Workload Identity),
     falling back seamlessly to environment variables or the provided default.
     """
-    env_val = os.getenv(secret_id.upper().replace("-", "_"))
+    env_val = os.getenv(secret_name.upper().replace("-", "_"))
     if env_val:
         return env_val
 
-    if not settings.GCP_SECRET_MANAGER_ENABLED or not settings.GCP_PROJECT_ID:
+    if not settings.AZURE_KEY_VAULT_ENABLED or not settings.AZURE_KEY_VAULT_URL:
         return default
 
     try:
-        from google.cloud import secretmanager
+        from azure.identity import DefaultAzureCredential
+        from azure.keyvault.secrets import SecretClient
 
-        client = secretmanager.SecretManagerServiceClient()
-        name = f"projects/{settings.GCP_PROJECT_ID}/secrets/{secret_id}/versions/{version_id}"
-        response = client.access_secret_version(request={"name": name})
-        return response.payload.data.decode("UTF-8")
+        credential = DefaultAzureCredential()
+        client = SecretClient(vault_url=settings.AZURE_KEY_VAULT_URL, credential=credential)
+        # Azure Key Vault secret names use hyphens instead of underscores
+        kv_name = secret_name.replace("_", "-").lower()
+        secret = client.get_secret(kv_name)
+        return secret.value
     except Exception as e:
-        logger.warning(f"Secret Manager lookup failed for '{secret_id}': {e}. Using fallback.")
+        logger.warning(f"Azure Key Vault lookup failed for '{secret_name}': {e}. Using fallback.")
         return default
