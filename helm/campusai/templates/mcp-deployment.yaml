@@ -40,7 +40,7 @@ spec:
                   name: {{ .Values.azure.existingSecret }}
                   key: mcp-api-key
             - name: DATABASE_URL
-              value: "postgresql+psycopg://{{ .Values.azure.dbUser | default "campusai_admin" }}:$(POSTGRES_PASSWORD)@{{ .Values.azure.postgresHost }}:5432/{{ .Values.azure.dbName | default "campusai_db" }}?sslmode=require"
+              value: "postgresql+psycopg://{{ .Values.azure.dbUser | default "campusai_admin" }}:$(POSTGRES_PASSWORD)@{{ .Values.azure.postgresHost }}:5432/{{ .Values.azure.dbName | default "campusai_db" }}?sslmode={{ .Values.azure.sslmode | default "require" }}"
           {{- end }}
           resources:
             {{- toYaml .Values.mcp.resources | nindent 12 }}

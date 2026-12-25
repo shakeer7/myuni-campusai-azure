@@ -74,8 +74,16 @@ ingress:
           pathType: Prefix
           service: frontend
 
+# In-cluster pgvector PostgreSQL (used on Free Trial where Managed Postgres SKUs are restricted)
+# Switch enabled: false and point azure.postgresHost to *.postgres.database.azure.com for Flexible Server.
+inClusterPostgres:
+  enabled: true
+  image: "pgvector/pgvector:pg17"
+  storageClass: "managed-csi"
+  storageSize: "5Gi"
+
 azure:
-  location: "centralindia"
+  location: "southindia"
   openaiEndpoint: ""
   openaiChatDeployment: "gpt-4o"
   openaiEmbeddingDeployment: "text-embedding-3-small"
@@ -83,7 +91,8 @@ azure:
   storageContainer: "academic-documents"
   keyVaultUrl: "https://campusai-dev-kv-j0n3uv.vault.azure.net/"
   keyVaultEnabled: "true"
-  postgresHost: "campusai-dev-pg-j0n3uv.postgres.database.azure.com"
+  postgresHost: "campusai-postgres"
+  sslmode: "disable"
   dbName: "campusai_db"
   dbUser: "campusai_admin"
   existingSecret: "campusai-azure-secrets"
