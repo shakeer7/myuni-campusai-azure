@@ -69,10 +69,20 @@ stages:
                   --auth-mode login \
                   --only-show-errors || true
 
-                echo "=== 2. Building container images in ACR ==="
-                az acr build --registry "$(acrName)" --image "campusai-backend:$(imageTag)" --image "campusai-backend:latest" ./backend
-                az acr build --registry "$(acrName)" --image "campusai-frontend:$(imageTag)" --image "campusai-frontend:latest" ./frontend
-                az acr build --registry "$(acrName)" --file ./mcp-server/Dockerfile --image "campusai-mcp:$(imageTag)" --image "campusai-mcp:latest" .
+                echo "=== 2. Building & pushing container images to ACR (docker) ==="
+                az acr login --name "$(acrName)"
+
+                docker build -f ./backend/Dockerfile -t "$(acrLoginServer)/campusai-backend:$(imageTag)" -t "$(acrLoginServer)/campusai-backend:latest" ./backend
+                docker push "$(acrLoginServer)/campusai-backend:$(imageTag)"
+                docker push "$(acrLoginServer)/campusai-backend:latest"
+
+                docker build -f ./frontend/Dockerfile -t "$(acrLoginServer)/campusai-frontend:$(imageTag)" -t "$(acrLoginServer)/campusai-frontend:latest" ./frontend
+                docker push "$(acrLoginServer)/campusai-frontend:$(imageTag)"
+                docker push "$(acrLoginServer)/campusai-frontend:latest"
+
+                docker build -f ./mcp-server/Dockerfile -t "$(acrLoginServer)/campusai-mcp:$(imageTag)" -t "$(acrLoginServer)/campusai-mcp:latest" .
+                docker push "$(acrLoginServer)/campusai-mcp:$(imageTag)"
+                docker push "$(acrLoginServer)/campusai-mcp:latest"
 
                 echo "=== 3. Connecting to AKS cluster $(aksClusterName) ==="
                 az aks get-credentials \
