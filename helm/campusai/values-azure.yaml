@@ -84,7 +84,7 @@ inClusterPostgres:
 
 azure:
   location: "southindia"
-  openaiEndpoint: "https://campusai-dev-aoai-j0n3uv.openai.azure.com/"
+  openaiEndpoint: "https://campusai-dev-aoai-se.openai.azure.com/"
   openaiChatDeployment: "gpt-4o"
   openaiEmbeddingDeployment: "text-embedding-3-small"
   storageAccountName: "campusaidevstj0n3uv"
