@@ -1,8 +1,8 @@
 import logging
+import re
 import numpy as np
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import text
 from app.models.user import User, RoleEnum
 from app.models.profile import Student
 from app.models.rag import Document, DocumentChunk
@@ -11,17 +11,35 @@ from app.rag.guardrails import sanitize_retrieved_chunk
 
 logger = logging.getLogger(__name__)
 
+_STOPWORDS = {
+    "the", "is", "are", "was", "were", "what", "how", "why", "who", "when", "where",
+    "for", "and", "with", "that", "this", "from", "have", "has", "can", "will", "about",
+    "tell", "show", "give", "my", "me", "in", "on", "of", "to", "a", "an", "or",
+}
+
 
 def cosine_similarity(v1: List[float], v2: List[float]) -> float:
     if not v1 or not v2:
         return 0.0
     a = np.array(v1, dtype=np.float32)
     b = np.array(v2, dtype=np.float32)
+    if a.shape != b.shape:
+        return 0.0
     norm_a = np.linalg.norm(a)
     norm_b = np.linalg.norm(b)
     if norm_a == 0 or norm_b == 0:
         return 0.0
     return float(np.dot(a, b) / (norm_a * norm_b))
+
+
+def _keyword_overlap_score(query: str, text: str) -> float:
+    """Computes lexical overlap score (0.0 to 1.0) so exact course codes and policy terms rank accurately."""
+    q_tokens = {w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 1 and w not in _STOPWORDS}
+    if not q_tokens:
+        return 0.0
+    t_tokens = set(re.findall(r"[a-z0-9]+", text.lower()))
+    matches = q_tokens.intersection(t_tokens)
+    return len(matches) / len(q_tokens)
 
 
 def search_documents(
@@ -30,11 +48,11 @@ def search_documents(
     user: Optional[User] = None,
     department_id: Optional[int] = None,
     semester: Optional[int] = None,
-    top_k: int = 4
+    top_k: int = 4,
 ) -> List[Dict[str, Any]]:
     """
-    Retrieves most semantically relevant document chunks for an academic query.
-    Enforces authorization boundaries so students only see documents appropriate to their department/semester.
+    Hybrid retrieval (semantic cosine similarity + lexical keyword boost) over academic chunks.
+    Enforces authorization boundaries so students only see documents for their department/semester.
     """
     if not query.strip():
         return []
@@ -61,13 +79,13 @@ def search_documents(
     if not records:
         return []
 
-    # Score chunks
+    # Score chunks using hybrid semantic + keyword scoring
     scored_results = []
     for chunk, doc in records:
         chunk_embedding = chunk.embedding
-        if not chunk_embedding:
-            continue
-        sim = cosine_similarity(query_vec, chunk_embedding)
+        vec_sim = max(0.0, cosine_similarity(query_vec, chunk_embedding)) if chunk_embedding else 0.0
+        kw_sim = _keyword_overlap_score(query, f"{doc.title} {chunk.content}")
+        hybrid_score = (0.65 * vec_sim) + (0.35 * kw_sim)
         clean_content = sanitize_retrieved_chunk(chunk.content)
         scored_results.append({
             "chunk_id": chunk.id,
@@ -75,9 +93,8 @@ def search_documents(
             "document_title": doc.title,
             "page_number": chunk.page_number,
             "content": clean_content,
-            "score": round(sim, 4)
+            "score": round(hybrid_score, 4),
         })
 
-    # Sort by descending similarity score
     scored_results.sort(key=lambda x: x["score"], reverse=True)
     return scored_results[:top_k]

@@ -11,6 +11,11 @@ from app.ai.multilingual import detect_language, build_multilingual_system_promp
 logger = logging.getLogger(__name__)
 
 
+def _is_reasoning_model(deployment_name: str) -> bool:
+    name = (deployment_name or "").lower()
+    return name.startswith(("o1", "o3", "o4")) or "-o1" in name or "-o3" in name or "-o4" in name
+
+
 def get_azure_openai_client():
     """
     Initializes the OpenAI SDK AzureOpenAI client using either an API key
@@ -82,14 +87,19 @@ def _chat_with_deployment_fallback(client, candidate_deployments: List[str], mes
     last_err: Optional[Exception] = None
     for idx, deployment in enumerate(candidate_deployments):
         try:
-            resp = client.chat.completions.create(
-                model=deployment,
-                messages=messages,
-                tools=tools,
-                tool_choice="auto",
-                temperature=settings.AZURE_OPENAI_TEMPERATURE,
-                max_tokens=settings.AZURE_OPENAI_MAX_TOKENS,
-            )
+            kwargs: Dict[str, Any] = {
+                "model": deployment,
+                "messages": messages,
+                "tools": tools,
+                "tool_choice": "auto",
+            }
+            if _is_reasoning_model(deployment):
+                kwargs["max_completion_tokens"] = settings.AZURE_OPENAI_MAX_TOKENS
+            else:
+                kwargs["temperature"] = settings.AZURE_OPENAI_TEMPERATURE
+                kwargs["max_tokens"] = settings.AZURE_OPENAI_MAX_TOKENS
+
+            resp = client.chat.completions.create(**kwargs)
             return resp, deployment
         except Exception as e:
             last_err = e
@@ -120,9 +130,10 @@ def run_azure_openai_orchestration(
     """
     Azure OpenAI Orchestrator:
     1. Detects input language (English, Telugu, Tenglish, Hindi, or Hinglish)
-    2. Builds role-specific system instruction and tool definitions
+    2. Builds rich role-specific system instruction and tool definitions
     3. Calls Azure OpenAI Chat Completions with automatic deployment failover (429/503/404)
-    4. Executes requested academic tools securely with RBAC & audit logging
+       and supports both standard chat models (gpt-4o, gpt-4o-mini) and reasoning models (o4-mini)
+    4. Executes up to 5 rounds of requested academic tools securely with RBAC & audit logging
     5. Falls back gracefully to deterministic local academic engine when offline/mocked
     """
     detected_code, confidence, _ = detect_language(user_message)
@@ -153,7 +164,7 @@ def run_azure_openai_orchestration(
             tools = get_openai_tool_definitions()
 
             messages: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
-            for m in conversation_history[-6:]:
+            for m in conversation_history[-12:]:
                 role = "user" if m.get("role") == "user" else "assistant"
                 messages.append({"role": role, "content": m.get("content", "")})
             messages.append({"role": "user", "content": user_message})
@@ -163,7 +174,7 @@ def run_azure_openai_orchestration(
             )
             assistant_msg = response.choices[0].message
 
-            max_tool_rounds = 3
+            max_tool_rounds = 5
             round_idx = 0
             while getattr(assistant_msg, "tool_calls", None) and round_idx < max_tool_rounds:
                 round_idx += 1

@@ -59,7 +59,7 @@ export default function ChatDrawer() {
     try {
       const history = messages
         .filter((m) => m.id !== "intro-1")
-        .slice(-6)
+        .slice(-12)
         .map((m) => ({ role: m.role, content: m.content }));
 
       const payload: any = {

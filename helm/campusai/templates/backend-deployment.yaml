@@ -75,6 +75,12 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.azure.existingSecret }}
                   key: mcp-api-key
+            - name: AZURE_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.existingSecret }}
+                  key: azure-openai-api-key
+                  optional: true
             - name: AZURE_POSTGRES_HOST
               value: {{ .Values.azure.postgresHost | quote }}
             - name: POSTGRES_USER

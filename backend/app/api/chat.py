@@ -41,7 +41,7 @@ def chat_with_campusai(
         conv_id = req.conversation_id or f"conv-{current_user.id}"
         history_dicts = [
             {"role": m.role, "content": m.content}
-            for m in req.history[-6:]
+            for m in req.history[-12:]
         ]
         result = run_ai_orchestration(
             user_message=req.message,

@@ -96,16 +96,19 @@ stages:
                 DB_PASSWORD="$(az keyvault secret show --vault-name "$(keyVaultName)" --name db-password --query value -o tsv)"
                 JWT_SECRET="$(az keyvault secret show --vault-name "$(keyVaultName)" --name jwt-secret --query value -o tsv)"
                 MCP_API_KEY="$(az keyvault secret show --vault-name "$(keyVaultName)" --name mcp-api-key --query value -o tsv)"
+                AOAI_KEY="$(az keyvault secret show --vault-name "$(keyVaultName)" --name azure-openai-api-key --query value -o tsv 2>/dev/null || echo "")"
 
                 echo "##vso[task.setsecret]$DB_PASSWORD"
                 echo "##vso[task.setsecret]$JWT_SECRET"
                 echo "##vso[task.setsecret]$MCP_API_KEY"
+                if [ -n "$AOAI_KEY" ]; then echo "##vso[task.setsecret]$AOAI_KEY"; fi
 
                 kubectl create secret generic campusai-azure-secrets \
                   --namespace "$(helmNamespace)" \
                   --from-literal=db-password="$DB_PASSWORD" \
                   --from-literal=jwt-secret="$JWT_SECRET" \
                   --from-literal=mcp-api-key="$MCP_API_KEY" \
+                  --from-literal=azure-openai-api-key="$AOAI_KEY" \
                   --dry-run=client -o yaml | kubectl apply -f -
 
                 echo "=== 5. Deploying Helm chart to AKS ==="

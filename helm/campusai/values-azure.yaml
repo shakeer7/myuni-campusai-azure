@@ -84,7 +84,7 @@ inClusterPostgres:
 
 azure:
   location: "southindia"
-  openaiEndpoint: ""
+  openaiEndpoint: "https://campusai-dev-aoai-j0n3uv.openai.azure.com/"
   openaiChatDeployment: "gpt-4o"
   openaiEmbeddingDeployment: "text-embedding-3-small"
   storageAccountName: "campusaidevstj0n3uv"
@@ -97,4 +97,4 @@ azure:
   dbUser: "campusai_admin"
   existingSecret: "campusai-azure-secrets"
   workloadIdentityClientId: "ca3398a6-9017-4df7-82f0-802bb25dfabb"
-  mockFallback: "true"
+  mockFallback: "false"
