@@ -74,13 +74,13 @@ stages:
 
                 for service in backend frontend mcp; do
                   case "$service" in
-                    backend)  ctx="backend" ;;
-                    frontend) ctx="frontend" ;;
-                    mcp)      ctx="mcp-server" ;;
+                    backend)  ctx="backend"; df="backend/Dockerfile" ;;
+                    frontend) ctx="frontend"; df="frontend/Dockerfile" ;;
+                    mcp)      ctx="."; df="mcp-server/Dockerfile" ;;
                   esac
                   repo="$(acrLoginServer)/campusai-${service}"
-                  echo "Building ${repo}:$(imageTag) from ${ctx}"
-                  docker build -t "${repo}:$(imageTag)" -t "${repo}:latest" "./${ctx}"
+                  echo "Building ${repo}:$(imageTag) from ${ctx} (${df})"
+                  docker build -f "./${df}" -t "${repo}:$(imageTag)" -t "${repo}:latest" "./${ctx}"
                   docker push "${repo}:$(imageTag)"
                   docker push "${repo}:latest"
                 done

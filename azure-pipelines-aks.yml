@@ -1,5 +1,5 @@
 # CampusAI Azure DevOps AKS + Helm Deployment Pipeline
-# Builds images in ACR and upgrades the Helm release on Azure Kubernetes Service (AKS)
+# Builds images in ACR, syncs Blob container & K8s secrets from Key Vault, and upgrades Helm release on AKS
 
 trigger: none
 
@@ -8,38 +8,97 @@ pool:
 
 variables:
   azureSubscriptionConnection: "campx-azure-sc"
-  resourceGroupName: "campusai-dev-rg"
-  aksClusterName: "campusai-dev-aks"
-  acrName: ""                                     # Set in ADO pipeline variables
+  aksResourceGroup: "test-1"
+  aksClusterName: "campusai"
+  infraResourceGroup: "campusai-dev-rg"
+  acrName: "campusaidevacrj0n3uv"
   acrLoginServer: "$(acrName).azurecr.io"
+  keyVaultName: "campusai-dev-kv-j0n3uv"
+  storageAccountName: "campusaidevstj0n3uv"
+  storageContainerName: "academic-documents"
   helmNamespace: "campusai"
   helmReleaseName: "campusai"
   imageTag: "$(Build.BuildId)"
 
 stages:
+  - stage: Test
+    displayName: "CI: Backend pytest suite"
+    jobs:
+      - job: Pytest
+        displayName: "Run FastAPI pytest suite"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "3.12"
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r backend/requirements.txt
+            displayName: "Install backend dependencies"
+          - script: |
+              cd backend
+              pytest tests -v --tb=short
+            displayName: "Execute pytest"
+            env:
+              ENVIRONMENT: "test"
+              CLOUD_PROVIDER: "azure"
+              LLM_PROVIDER: "azure_openai"
+              AZURE_MOCK_FALLBACK: "true"
+              DATABASE_URL: "sqlite:///./test_campusai.db"
+
   - stage: BuildAndDeployAKS
-    displayName: "Build in ACR & Deploy Helm Chart to AKS"
+    displayName: "CD: Build in ACR & Deploy Helm Chart to AKS"
+    dependsOn: Test
+    condition: succeeded()
     jobs:
       - job: AKSDeploy
         displayName: "ACR Build & Helm Upgrade"
         steps:
           - task: AzureCLI@2
-            displayName: "Build Images & Upgrade AKS Release"
+            displayName: "Build Images, Sync Secrets & Upgrade AKS Release"
             inputs:
               azureSubscription: "$(azureSubscriptionConnection)"
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
                 set -euo pipefail
+
+                echo "=== 1. Ensuring Azure Blob container exists ==="
+                az storage container create \
+                  --account-name "$(storageAccountName)" \
+                  --name "$(storageContainerName)" \
+                  --auth-mode login \
+                  --only-show-errors || true
+
+                echo "=== 2. Building container images in ACR ==="
                 az acr build --registry "$(acrName)" --image "campusai-backend:$(imageTag)" --image "campusai-backend:latest" ./backend
                 az acr build --registry "$(acrName)" --image "campusai-frontend:$(imageTag)" --image "campusai-frontend:latest" ./frontend
-                az acr build --registry "$(acrName)" --image "campusai-mcp:$(imageTag)" --image "campusai-mcp:latest" ./mcp-server
+                az acr build --registry "$(acrName)" --file ./mcp-server/Dockerfile --image "campusai-mcp:$(imageTag)" --image "campusai-mcp:latest" .
 
+                echo "=== 3. Connecting to AKS cluster $(aksClusterName) ==="
                 az aks get-credentials \
-                  --resource-group "$(resourceGroupName)" \
+                  --resource-group "$(aksResourceGroup)" \
                   --name "$(aksClusterName)" \
                   --overwrite-existing
 
+                kubectl create namespace "$(helmNamespace)" --dry-run=client -o yaml | kubectl apply -f -
+
+                echo "=== 4. Syncing Kubernetes secret from Azure Key Vault ==="
+                DB_PASSWORD="$(az keyvault secret show --vault-name "$(keyVaultName)" --name db-password --query value -o tsv)"
+                JWT_SECRET="$(az keyvault secret show --vault-name "$(keyVaultName)" --name jwt-secret --query value -o tsv)"
+                MCP_API_KEY="$(az keyvault secret show --vault-name "$(keyVaultName)" --name mcp-api-key --query value -o tsv)"
+
+                echo "##vso[task.setsecret]$DB_PASSWORD"
+                echo "##vso[task.setsecret]$JWT_SECRET"
+                echo "##vso[task.setsecret]$MCP_API_KEY"
+
+                kubectl create secret generic campusai-azure-secrets \
+                  --namespace "$(helmNamespace)" \
+                  --from-literal=db-password="$DB_PASSWORD" \
+                  --from-literal=jwt-secret="$JWT_SECRET" \
+                  --from-literal=mcp-api-key="$MCP_API_KEY" \
+                  --dry-run=client -o yaml | kubectl apply -f -
+
+                echo "=== 5. Deploying Helm chart to AKS ==="
                 helm upgrade --install "$(helmReleaseName)" ./helm/campusai \
                   --namespace "$(helmNamespace)" \
                   --create-namespace \
@@ -50,4 +109,7 @@ stages:
                   --set frontend.image.tag="$(imageTag)" \
                   --set mcp.image.repository="$(acrLoginServer)/campusai-mcp" \
                   --set mcp.image.tag="$(imageTag)" \
-                  --wait --timeout 5m
+                  --wait --timeout 8m
+
+                echo "=== 6. Rollout status ==="
+                kubectl get pods,svc -n "$(helmNamespace)" -o wide

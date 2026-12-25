@@ -6,7 +6,7 @@ llmProvider: azure_openai
 backend:
   replicaCount: 1
   image:
-    repository: YOUR_ACR_NAME.azurecr.io/campusai-backend
+    repository: campusaidevacrj0n3uv.azurecr.io/campusai-backend
     pullPolicy: Always
     tag: "latest"
   service:
@@ -14,21 +14,21 @@ backend:
     port: 8000
   resources:
     requests:
-      cpu: 250m
-      memory: 512Mi
+      cpu: 100m
+      memory: 256Mi
     limits:
-      cpu: 1000m
+      cpu: 500m
       memory: 1024Mi
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
-    maxReplicas: 4
+    maxReplicas: 2
     targetCPUUtilizationPercentage: 75
 
 frontend:
   replicaCount: 1
   image:
-    repository: YOUR_ACR_NAME.azurecr.io/campusai-frontend
+    repository: campusaidevacrj0n3uv.azurecr.io/campusai-frontend
     pullPolicy: Always
     tag: "latest"
   service:
@@ -36,16 +36,16 @@ frontend:
     port: 80
   resources:
     requests:
-      cpu: 250m
-      memory: 512Mi
+      cpu: 100m
+      memory: 192Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 300m
+      memory: 384Mi
 
 mcp:
   replicaCount: 1
   image:
-    repository: YOUR_ACR_NAME.azurecr.io/campusai-mcp
+    repository: campusaidevacrj0n3uv.azurecr.io/campusai-mcp
     pullPolicy: Always
     tag: "latest"
   service:
@@ -53,11 +53,11 @@ mcp:
     port: 8001
   resources:
     requests:
-      cpu: 150m
-      memory: 384Mi
+      cpu: 50m
+      memory: 128Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 250m
+      memory: 384Mi
 
 ingress:
   enabled: false
@@ -79,13 +79,13 @@ azure:
   openaiEndpoint: ""
   openaiChatDeployment: "gpt-4o"
   openaiEmbeddingDeployment: "text-embedding-3-small"
-  storageAccountName: "YOUR_STORAGE_ACCOUNT"
+  storageAccountName: "campusaidevstj0n3uv"
   storageContainer: "academic-documents"
-  keyVaultUrl: "https://YOUR_KEY_VAULT.vault.azure.net/"
+  keyVaultUrl: "https://campusai-dev-kv-j0n3uv.vault.azure.net/"
   keyVaultEnabled: "true"
-  postgresHost: "YOUR_POSTGRES_SERVER.postgres.database.azure.com"
+  postgresHost: "campusai-dev-pg-j0n3uv.postgres.database.azure.com"
   dbName: "campusai_db"
   dbUser: "campusai_admin"
   existingSecret: "campusai-azure-secrets"
-  workloadIdentityClientId: "YOUR_USER_ASSIGNED_IDENTITY_CLIENT_ID"
+  workloadIdentityClientId: "ca3398a6-9017-4df7-82f0-802bb25dfabb"
   mockFallback: "true"
