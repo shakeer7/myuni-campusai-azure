@@ -1,6 +1,6 @@
 # CampusAI: Architecture & System Design Specification
 
-CampusAI is a high-availability, agentic college management assistant built for Chaitanya Bharathi Institute of Technology (CBIT) and deployed on **Microsoft Azure** with **Azure DevOps (ADO)**.
+CampusAI is a high-availability, agentic college management assistant built for MyUni and deployed on **Microsoft Azure** with **Azure DevOps (ADO)**.
 
 ---
 

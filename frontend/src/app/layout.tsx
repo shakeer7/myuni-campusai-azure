@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "CampusAI — Production-Grade Agentic College Assistant",
-  description: "Multilingual AI Academic Assistant for Chaitanya Bharathi Institute of Technology",
+  description: "Multilingual AI Academic Assistant for MyUni",
 };
 
 export default function RootLayout({

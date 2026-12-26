@@ -23,15 +23,15 @@ def seed_database():
 
     try:
         # Check if already seeded
-        if db.query(User).filter(User.email == "student@cbit.ac.in").first():
+        if db.query(User).filter(User.email == "student@myuni.ac.in").first():
             print("Database already contains seed data. Skipping.")
             return
 
         print("Creating Departments and Courses...")
-        dept_cse = Department(code="CSE", name="Computer Science and Engineering", description="Department of Computer Science & Engineering, CBIT")
-        dept_it = Department(code="IT", name="Information Technology", description="Department of Information Technology, CBIT")
-        dept_ece = Department(code="ECE", name="Electronics & Communication", description="Department of ECE, CBIT")
-        dept_aids = Department(code="AIDS", name="Artificial Intelligence & Data Science", description="Department of AI & DS, CBIT")
+        dept_cse = Department(code="CSE", name="Computer Science and Engineering", description="Department of Computer Science & Engineering, MyUni")
+        dept_it = Department(code="IT", name="Information Technology", description="Department of Information Technology, MyUni")
+        dept_ece = Department(code="ECE", name="Electronics & Communication", description="Department of ECE, MyUni")
+        dept_aids = Department(code="AIDS", name="Artificial Intelligence & Data Science", description="Department of AI & DS, MyUni")
         db.add_all([dept_cse, dept_it, dept_ece, dept_aids])
         db.flush()
 
@@ -69,9 +69,9 @@ def seed_database():
         print("Creating Demo Accounts (Student, Faculty, Admin)...")
         # 1. Admin User
         user_admin = User(
-            email="admin@cbit.ac.in",
+            email="admin@myuni.ac.in",
             hashed_password=get_password_hash("Admin@123"),
-            full_name="CBIT Systems Administrator",
+            full_name="MyUni Systems Administrator",
             role=RoleEnum.ADMIN,
             phone="+91-9848011223"
         )
@@ -80,7 +80,7 @@ def seed_database():
 
         # 2. Faculty User (Dr. K. Srinivas)
         user_fac = User(
-            email="faculty@cbit.ac.in",
+            email="faculty@myuni.ac.in",
             hashed_password=get_password_hash("Faculty@123"),
             full_name="Dr. K. Srinivas",
             role=RoleEnum.FACULTY,
@@ -91,7 +91,7 @@ def seed_database():
 
         fac_profile = Faculty(
             user_id=user_fac.id,
-            employee_id="CBIT-FAC-0104",
+            employee_id="MYUNI-FAC-0104",
             department_id=dept_cse.id,
             designation="Professor & Head of Department",
             cabin_location="CSE Block, Room 302"
@@ -101,7 +101,7 @@ def seed_database():
 
         # 3. Student User 1: Rohan Reddy (Roll: 160121733001, Attendance ~78%)
         user_stud1 = User(
-            email="student@cbit.ac.in",
+            email="student@myuni.ac.in",
             hashed_password=get_password_hash("Student@123"),
             full_name="Rohan Reddy",
             role=RoleEnum.STUDENT,
@@ -126,7 +126,7 @@ def seed_database():
 
         # 4. Student User 2: Ananya Sharma (Roll: 160121733045, Attendance ~68%)
         user_stud2 = User(
-            email="ananya@cbit.ac.in",
+            email="ananya@myuni.ac.in",
             hashed_password=get_password_hash("Student@123"),
             full_name="Ananya Sharma",
             role=RoleEnum.STUDENT,
@@ -266,7 +266,7 @@ def seed_database():
 
         print("Indexing Sample Academic Syllabus Documents into RAG...")
         doc_syllabus = Document(
-            title="CBIT B.E. Computer Science R20 Academic Regulations & Syllabus",
+            title="MyUni B.E. Computer Science R20 Academic Regulations & Syllabus",
             doc_type=DocumentTypeEnum.SYLLABUS,
             department_id=dept_cse.id,
             course_id=course_cse.id,
@@ -279,7 +279,7 @@ def seed_database():
         db.flush()
 
         syllabus_chunks = [
-            (1, "Chaitanya Bharathi Institute of Technology (Autonomous), Hyderabad - 500075. Academic Regulations R-20 for B.E. 4-Year Degree Programme. Attendance Criteria: A student shall be deemed eligible to appear for the semester-end examinations if they secure a minimum of 75% aggregate attendance in all registered subjects of that semester."),
+            (1, "MyUni (Autonomous). Academic Regulations R-20 for B.E. 4-Year Degree Programme. Attendance Criteria: A student shall be deemed eligible to appear for the semester-end examinations if they secure a minimum of 75% aggregate attendance in all registered subjects of that semester."),
             (2, "Condonation of shortage of attendance between 65% and 74.9% may be granted by the College Academic Committee on genuine medical grounds subject to submission of authentic medical certificate, prescription, and condonation fee within 3 days of resuming classes."),
             (3, "Course: 20ITC08 Cloud Computing and DevOps. Unit 1 covers Cloud virtualization, hypervisors, service models (IaaS, PaaS, SaaS). Unit 2 covers Microsoft Azure infrastructure: Virtual Machines, VNet, NSG Rules, Entra ID RBAC, and Load Balancers. Unit 3 covers Azure Blob Storage and Azure Database for PostgreSQL Flexible Server with pgvector."),
             (4, "Course: 20MBAC02 Strategic Management. Unit 1 introduces vision, mission, and corporate objectives. Unit 2 covers Porter's 5 forces industry analysis. Unit 3 covers generic competitive strategies including cost leadership, differentiation, and focus.")
@@ -298,10 +298,10 @@ def seed_database():
         db.commit()
         print("✅ Database seeding completed successfully!")
         print("\nDemo Accounts Created:")
-        print("  - Student:       student@cbit.ac.in / Student@123 (Rohan Reddy, Roll: 160121733001)")
-        print("  - Ananya:        ananya@cbit.ac.in  / Student@123 (Ananya Sharma, Roll: 160121733045 - <75% attendance demo)")
-        print("  - Faculty:       faculty@cbit.ac.in / Faculty@123 (Dr. K. Srinivas, HoD CSE)")
-        print("  - Administrator: admin@cbit.ac.in   / Admin@123   (CBIT Systems Admin)")
+        print("  - Student:       student@myuni.ac.in / Student@123 (Rohan Reddy, Roll: 160121733001)")
+        print("  - Ananya:        ananya@myuni.ac.in  / Student@123 (Ananya Sharma, Roll: 160121733045 - <75% attendance demo)")
+        print("  - Faculty:       faculty@myuni.ac.in / Faculty@123 (Dr. K. Srinivas, HoD CSE)")
+        print("  - Administrator: admin@myuni.ac.in   / Admin@123   (MyUni Systems Admin)")
 
     except Exception as e:
         db.rollback()

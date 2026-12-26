@@ -72,7 +72,7 @@ export default function Sidebar() {
       </div>
 
       <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs">
-        <div className="font-semibold text-slate-700 dark:text-slate-200 mb-1">Chaitanya Bharathi</div>
+        <div className="font-semibold text-slate-700 dark:text-slate-200 mb-1">MyUni</div>
         <div className="text-slate-500 dark:text-slate-400">Autonomous Institute</div>
         <div className="mt-2 text-[10px] text-blue-600 dark:text-blue-400 font-mono">v1.0.0 Production</div>
       </div>

@@ -72,7 +72,7 @@ def _format_tool_outputs_fallback(tools_executed: List[Dict[str, Any]], citation
             results = out.get("results", [])
             if results:
                 parts.append(
-                    "Here are the relevant details from official CBIT documents:\n"
+                    "Here are the relevant details from official MyUni documents:\n"
                     + "\n".join(f"> {r.get('content', '')}" for r in results)
                 )
         elif isinstance(out, dict) and out.get("message"):

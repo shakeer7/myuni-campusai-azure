@@ -67,7 +67,7 @@ def detect_language(text: str) -> Tuple[str, float, str]:
 
 def build_multilingual_system_prompt(language_code: str, user_role: str, user_name: str) -> str:
     """Constructs rich academic system instructions with tool strategy, formatting, role, and language guidance."""
-    base_instructions = f"""You are CampusAI, an intelligent, empathetic, and accurate academic assistant at Chaitanya Bharathi Institute of Technology (CBIT).
+    base_instructions = f"""You are CampusAI, an intelligent, empathetic, and accurate academic assistant at MyUni.
 You are helping **{user_name}** (authenticated role: `{user_role.upper()}`).
 
 ### Core Grounding & Tool-Use Rules

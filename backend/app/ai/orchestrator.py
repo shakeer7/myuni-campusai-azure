@@ -320,7 +320,7 @@ def _generate_local_academic_response(
                     f"- **Department**: Computer Science & Engineering (CSE)\n"
                     f"- **Current Semester**: Semester {sem_str} (Section {sec_str})\n"
                     f"- **Batch**: {batch_str}\n"
-                    f"- **College**: Chaitanya Bharathi Institute of Technology (CBIT)"
+                    f"- **College**: MyUni"
                 )
             elif lang == "hi":
                 resp_text = (
@@ -329,7 +329,7 @@ def _generate_local_academic_response(
                     f"- **विभाग**: कंप्यूटर साइंस एंड इंजीनियरिंग (CSE)\n"
                     f"- **सत्र**: सेमेस्टर {sem_str} (वर्ग {sec_str})\n"
                     f"- **बैच**: {batch_str}\n"
-                    f"- **कॉलेज**: सीबीईटी (CBIT)"
+                    f"- **कॉलेज**: माययूनी (MyUni)"
                 )
             elif lang in ["te", "te-Latn"]:
                 resp_text = (
@@ -338,17 +338,17 @@ def _generate_local_academic_response(
                     f"- **Department**: CSE\n"
                     f"- **Current Semester**: Semester {sem_str} (Section {sec_str})\n"
                     f"- **Batch**: {batch_str}\n"
-                    f"- **College**: CBIT"
+                    f"- **College**: MyUni"
                 )
             else:
                 resp_text = (
-                    f"Here is your official CBIT student profile:\n\n"
+                    f"Here is your official MyUni student profile:\n\n"
                     f"- **Roll Number**: **{student.roll_number}**\n"
                     f"- **Full Name**: {user.full_name}\n"
                     f"- **Department**: Computer Science & Engineering (CSE)\n"
                     f"- **Current Semester**: Semester {sem_str} (Section {sec_str})\n"
                     f"- **Batch**: {batch_str}\n"
-                    f"- **College**: Chaitanya Bharathi Institute of Technology (CBIT)"
+                    f"- **College**: MyUni"
                 )
         else:
             resp_text = f"User Profile: **{user.full_name}** ({user.email}) - Role: `{user.role.value}`"
@@ -388,13 +388,13 @@ def _generate_local_academic_response(
         results = tool_res.get("results", [])
         if results:
             if lang == "hi-Latn":
-                resp_text = "Official CBIT academic documents ke anusaar, yeh details hain:\n\n"
+                resp_text = "Official MyUni academic documents ke anusaar, yeh details hain:\n\n"
             elif lang == "hi":
-                resp_text = "आधिकारिक सीबीईटी शैक्षणिक दस्तावेजों के अनुसार, विवरण निम्नलिखित हैं:\n\n"
+                resp_text = "आधिकारिक माययूनी शैक्षणिक दस्तावेजों के अनुसार, विवरण निम्नलिखित हैं:\n\n"
             elif lang in ["te", "te-Latn"]:
-                resp_text = "Official CBIT academic documents prakaaram, details kinda unnaayi:\n\n"
+                resp_text = "Official MyUni academic documents prakaaram, details kinda unnaayi:\n\n"
             else:
-                resp_text = "Based on official CBIT academic documents, here are the retrieved details:\n\n"
+                resp_text = "Based on official MyUni academic documents, here are the retrieved details:\n\n"
 
             for item in results:
                 resp_text += f"> {item.get('content')}\n\n"

@@ -47,7 +47,7 @@ export default function AttendancePage() {
               Attendance Analytics & 75% Calculator
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Official attendance records from CBIT ERP with automated eligibility projections.
+              Official attendance records from MyUni ERP with automated eligibility projections.
             </p>
           </div>
 

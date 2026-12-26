@@ -34,7 +34,7 @@ class Faculty(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
-    employee_id = Column(String(50), unique=True, index=True, nullable=False)  # e.g., CBIT-FAC-0104
+    employee_id = Column(String(50), unique=True, index=True, nullable=False)  # e.g., MYUNI-FAC-0104
     department_id = Column(Integer, ForeignKey("departments.id", ondelete="RESTRICT"), nullable=False)
     designation = Column(String(100), default="Assistant Professor", nullable=False)
     cabin_location = Column(String(100), default="CSE Block, Room 204", nullable=True)

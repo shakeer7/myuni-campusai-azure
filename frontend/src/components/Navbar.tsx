@@ -32,7 +32,7 @@ export default function Navbar() {
           <div className="flex items-center space-x-2">
             <span className="font-bold text-lg text-slate-900 dark:text-white tracking-tight">CampusAI</span>
             <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
-              CBIT
+              MyUni
             </span>
           </div>
         </div>

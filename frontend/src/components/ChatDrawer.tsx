@@ -24,7 +24,7 @@ export default function ChatDrawer() {
       id: "intro-1",
       role: "assistant",
       content:
-        "Hello! I am **CampusAI**, your intelligent college assistant at CBIT. Ask me in **English, Hinglish, Tenglish, Telugu (తెలుగు), or Hindi** about attendance, timetable, results, syllabus, or raise an attendance correction request!",
+        "Hello! I am **CampusAI**, your intelligent college assistant at MyUni. Ask me in **English, Hinglish, Tenglish, Telugu (తెలుగు), or Hindi** about attendance, timetable, results, syllabus, or raise an attendance correction request!",
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     },
   ]);

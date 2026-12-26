@@ -1,5 +1,5 @@
 """
-Generates synthetic CBIT academic PDFs & structured datasets and uploads them to
+Generates synthetic MyUni academic PDFs & structured datasets and uploads them to
 Azure Blob Storage, optionally indexing the PDFs via the live CampusAI RAG API.
 """
 import argparse
@@ -78,12 +78,12 @@ def build_minimal_pdf(title: str, pages: List[str]) -> bytes:
 
 SYNTHETIC_PDF_DOCS = [
     {
-        "filename": "CBIT_CSE_R20_Academic_Regulations.pdf",
-        "title": "CBIT B.E. CSE R20 Academic Regulations",
+        "filename": "MyUni_CSE_R20_Academic_Regulations.pdf",
+        "title": "MyUni B.E. CSE R20 Academic Regulations",
         "doc_type": "regulation",
         "semester": 6,
         "pages": [
-            "Chaitanya Bharathi Institute of Technology (Autonomous), Hyderabad. R-20 Academic Regulations require at least 75% aggregate attendance across registered subjects to appear for semester-end examinations.",
+            "MyUni (Autonomous). R-20 Academic Regulations require at least 75% aggregate attendance across registered subjects to appear for semester-end examinations.",
             "Medical condonation is permitted for attendance between 65% and 74.9% upon submitting verified hospital documentation and condonation fee within 3 working days of return.",
             "Grading follows a 10-point CBCS scale: O (10), A+ (9), A (8), B+ (7), B (6), C (5), F (0). Minimum SGPA of 5.0 is required for promotion.",
         ],
@@ -111,8 +111,8 @@ SYNTHETIC_PDF_DOCS = [
         ],
     },
     {
-        "filename": "CBIT_Semester6_MidTerm_Exam_Circular.pdf",
-        "title": "CBIT Semester 6 Mid-Term Examination Circular (2026)",
+        "filename": "MyUni_Semester6_MidTerm_Exam_Circular.pdf",
+        "title": "MyUni Semester 6 Mid-Term Examination Circular (2026)",
         "doc_type": "circular",
         "semester": 6,
         "pages": [
@@ -121,8 +121,8 @@ SYNTHETIC_PDF_DOCS = [
         ],
     },
     {
-        "filename": "CBIT_Scholarship_Fee_Concession_Policy.pdf",
-        "title": "CBIT Tuition Fee, Scholarship & Late Fine Policy",
+        "filename": "MyUni_Scholarship_Fee_Concession_Policy.pdf",
+        "title": "MyUni Tuition Fee, Scholarship & Late Fine Policy",
         "doc_type": "policy",
         "semester": 6,
         "pages": [
@@ -143,7 +143,7 @@ def build_synthetic_datasets(account_name: str, container_name: str) -> Dict[str
     ]
 
     calendar = {
-        "institution": "Chaitanya Bharathi Institute of Technology (CBIT)",
+        "institution": "MyUni",
         "academic_year": "2026-2027",
         "semester": "Even / VI Semester",
         "events": [
@@ -180,7 +180,7 @@ def index_pdfs_via_api(api_url: str, pdf_dir: Path) -> None:
     base = api_url.rstrip("/")
     login_resp = requests.post(
         f"{base}/api/v1/auth/login",
-        json={"email": "admin@cbit.ac.in", "password": "Admin@123"},
+        json={"email": "admin@myuni.ac.in", "password": "Admin@123"},
         timeout=15,
     )
     login_resp.raise_for_status()

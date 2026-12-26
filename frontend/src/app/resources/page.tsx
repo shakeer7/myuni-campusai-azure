@@ -38,7 +38,7 @@ export default function ResourcesPage() {
           <div>
             <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Academic Documents & RAG</h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Semantic vector search across CBIT regulations, syllabus PDFs, and lecture notes.
+              Semantic vector search across MyUni regulations, syllabus PDFs, and lecture notes.
             </p>
           </div>
 

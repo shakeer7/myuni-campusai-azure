@@ -7,7 +7,7 @@ import { setAuthSession } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("student@cbit.ac.in");
+  const [email, setEmail] = useState("student@myuni.ac.in");
   const [password, setPassword] = useState("Student@123");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -60,7 +60,7 @@ export default function LoginPage() {
           </div>
           <div>
             <div className="font-extrabold text-xl text-slate-900 dark:text-white">CampusAI</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">Chaitanya Bharathi Institute of Technology</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">MyUni University Portal</div>
           </div>
         </div>
         <ThemeToggle />
@@ -129,9 +129,9 @@ export default function LoginPage() {
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
               type="button"
-              onClick={() => selectDemoAccount("student@cbit.ac.in", "Student@123")}
+              onClick={() => selectDemoAccount("student@myuni.ac.in", "Student@123")}
               className={`p-2.5 rounded-xl border text-left transition-all ${
-                email === "student@cbit.ac.in"
+                email === "student@myuni.ac.in"
                   ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 font-semibold"
                   : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
               }`}
@@ -142,9 +142,9 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={() => selectDemoAccount("ananya@cbit.ac.in", "Student@123")}
+              onClick={() => selectDemoAccount("ananya@myuni.ac.in", "Student@123")}
               className={`p-2.5 rounded-xl border text-left transition-all ${
-                email === "ananya@cbit.ac.in"
+                email === "ananya@myuni.ac.in"
                   ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 font-semibold"
                   : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
               }`}
@@ -155,9 +155,9 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={() => selectDemoAccount("faculty@cbit.ac.in", "Faculty@123")}
+              onClick={() => selectDemoAccount("faculty@myuni.ac.in", "Faculty@123")}
               className={`p-2.5 rounded-xl border text-left transition-all ${
-                email === "faculty@cbit.ac.in"
+                email === "faculty@myuni.ac.in"
                   ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 font-semibold"
                   : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
               }`}
@@ -168,9 +168,9 @@ export default function LoginPage() {
 
             <button
               type="button"
-              onClick={() => selectDemoAccount("admin@cbit.ac.in", "Admin@123")}
+              onClick={() => selectDemoAccount("admin@myuni.ac.in", "Admin@123")}
               className={`p-2.5 rounded-xl border text-left transition-all ${
-                email === "admin@cbit.ac.in"
+                email === "admin@myuni.ac.in"
                   ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 font-semibold"
                   : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
               }`}
@@ -183,7 +183,7 @@ export default function LoginPage() {
       </div>
 
       <div className="text-center text-xs text-slate-400">
-        © 2026 Chaitanya Bharathi Institute of Technology. CampusAI is secured by Azure OpenAI & Azure Database for PostgreSQL (pgvector).
+        © 2026 MyUni. CampusAI is secured by Azure OpenAI & Azure Database for PostgreSQL (pgvector).
       </div>
     </div>
   );
